@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>観察者実験｜コンピュータ演習Ⅰ 最終レポート</title>
+<style>
+  :root { --bg:#f4f5f7; --ink:#1f2933; --sub:#52606d; --line:#cbd2d9; --accent:#1565c0; --accent-soft:#e3f2fd; --dark:#2b2b2b; --tick:#90caf9; --warn:#c62828; --ok:#2e7d32; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  main { max-width:1100px; margin:0 auto; padding:16px 24px 64px; }
+  h1 { font-size:1.35rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; border-left:6px solid var(--accent); padding-left:10px; margin:24px 0 10px; }
+  .sub { color:var(--sub); font-size:.9rem; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:12px 0; }
+  .points { margin:0; padding-left:1.3em; }
+  .points li { margin:4px 0; }
+  .points b { color:var(--accent); }
+  label.field { display:block; margin:10px 0 4px; font-weight:bold; }
+  input[type=text] { font:inherit; font-size:1.2rem; padding:6px 10px; width:12em; border:1px solid var(--line); border-radius:6px; letter-spacing:.1em; }
+  .radio { display:inline-flex; align-items:center; gap:6px; margin-right:20px; font-size:1.05rem; }
+  .msg { min-height:1.6em; color:var(--warn); font-size:.95rem; }
+  button { font:inherit; padding:8px 20px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.big { font-size:1.15rem; padding:12px 32px; }
+  button:disabled { opacity:.45; cursor:default; }
+  .frame { position:relative; display:inline-block; padding:16px; background:var(--dark); border-radius:4px; }
+  .frame img { display:block; width:320px; height:320px; }
+  .tk { position:absolute; background:var(--tick); }
+  .tk.t { left:calc(50% - 1px); top:3px; width:2px; height:10px; }
+  .tk.b { left:calc(50% - 1px); bottom:3px; width:2px; height:10px; }
+  .tk.l { top:calc(50% - 1px); left:3px; width:10px; height:2px; }
+  .tk.r { top:calc(50% - 1px); right:3px; width:10px; height:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start; }
+  .cap { text-align:center; color:var(--sub); font-size:.9rem; margin-top:4px; }
+  #judge-ctrl { min-width:320px; flex:1; }
+  .count { font-size:1.3rem; font-weight:bold; }
+  .progress { height:6px; background:#e4e7eb; border-radius:3px; margin:6px 0 14px; max-width:460px; }
+  .progress div { height:100%; background:var(--accent); border-radius:3px; }
+  .slider-box { width:440px; max-width:100%; margin:18px 24px 4px; }
+  #slider { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:4px; background:linear-gradient(90deg,#90a4ae,#cfd8dc 50%,#90a4ae); outline:none; margin:12px 0; }
+  #slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:24px; height:24px; border-radius:50%; background:var(--accent); border:2px solid #fff; box-shadow:0 0 0 1px var(--accent); cursor:pointer; }
+  #slider::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:var(--accent); border:2px solid #fff; cursor:pointer; }
+  #slider.unset::-webkit-slider-thumb { opacity:0; }
+  #slider.unset::-moz-range-thumb { opacity:0; }
+  .scale { position:relative; height:44px; margin:0 12px; font-size:.78rem; color:var(--sub); }
+  .scale span { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; line-height:1.3; }
+  .value { font-size:1.15rem; min-height:1.8em; margin:6px 0; }
+  .value.warn { color:var(--warn); }
+  .btns { display:flex; gap:12px; flex-wrap:wrap; margin:10px 0; }
+  .grid40 { display:grid; grid-template-columns:repeat(10, minmax(56px, 1fr)); gap:6px; margin:10px 0; }
+  .grid40 button { padding:4px 0; font-size:.85rem; line-height:1.3; }
+  .grid40 button.yes { background:#e8f5e9; }
+  .grid40 button.no { background:#fafafa; }
+  .grid40 button.ext { border-color:var(--warn); }
+  .stat { font-size:1.05rem; }
+  .warnbox { border:1px solid var(--warn); background:#ffebee; color:#8e0000; border-radius:8px; padding:10px 14px; margin:10px 0; }
+  .okbox { border:1px solid var(--ok); background:#e8f5e9; border-radius:8px; padding:10px 14px; margin:10px 0; }
+  .flow { list-style:none; padding:0; margin:0; counter-reset:step; }
+  .flow li { position:relative; background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 14px 10px 56px; margin:8px 0; }
+  .flow li::before { counter-increment:step; content:counter(step); position:absolute; left:14px; top:10px; width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; text-align:center; line-height:30px; font-weight:bold; }
+  .flow li.done::before { content:"✓"; background:var(--ok); }
+  .flow .t { font-weight:bold; }
+  .flow .d { color:var(--sub); font-size:.9rem; white-space:pre-line; }
+  .flow .r { font-size:.9rem; margin-top:2px; }
+  .flow .r b { color:var(--accent); }
+  code { background:#eceff1; padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .dl { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .hidden { display:none !important; }
+  footer { color:var(--sub); font-size:.8rem; text-align:center; margin-top:40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>観察者実験（コンピュータ演習Ⅰ 最終レポート）</h1>
+  <div class="sub">画像の中央に円があるかどうかを判定する実験です。判定の結果はこのページの中だけで使い、どこにも送信・保存しません。</div>
+  <noscript><div class="warnbox">このページを使うにはJavaScriptを有効にしてください。</div></noscript>
+
+  <!-- 開始 -->
+  <section id="screen-start">
+    <div class="card">
+      <ul class="points">
+        <li><b>グループで1回だけ</b>行います。学籍番号は<b>代表者</b>のものを入力します。</li>
+        <li>画像の<b>中央に円があるかどうか</b>を、<b>確信の程度に応じて</b>スライダーで答えます（40枚、約5分）。</li>
+        <li>途中でページを閉じたり再読み込みしたりすると、<b>最初からやり直し</b>になります。</li>
+        <li>ブラウザの表示倍率は<b>100％</b>にしてください（Ctrl＋0 で戻せます）。</li>
+      </ul>
+    </div>
+
+    <h2>見本</h2>
+    <div class="row">
+      <div><div class="frame"><img src="img/ex_present.png" alt="円ありの見本" width="320" height="320"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i></div><div class="cap">円あり（実際の画像はもっと見えにくい）</div></div>
+      <div><div class="frame"><img src="img/ex_absent.png" alt="円なしの見本" width="320" height="320"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i></div><div class="cap">円なし</div></div>
+    </div>
+    <div class="sub">画像の外側の短い線は、中央の位置を示す目印です。</div>
+
+    <h2>はじめる</h2>
+    <div class="card">
+      <label class="field" for="sid">代表者の学籍番号（7桁）</label>
+      <input type="text" id="sid" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="2616001">
+      <label class="field">判定の方法</label>
+      <label class="radio"><input type="radio" name="method" value="合議">メンバーで話し合って判定する（合議）</label>
+      <label class="radio"><input type="radio" name="method" value="代表者">代表者1名が判定する</label>
+      <div class="msg" id="start-msg"></div>
+      <button class="primary big" id="btn-start">実験を始める</button>
+    </div>
+  </section>
+
+  <!-- 判定 -->
+  <section id="screen-judge" class="hidden">
+    <div class="row">
+      <div class="frame"><img id="judge-img" alt="判定する画像" width="320" height="320"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i></div>
+      <div id="judge-ctrl">
+        <div class="count" id="judge-count"></div>
+        <div class="progress"><div id="judge-bar"></div></div>
+        <div>中央に円はありますか？ <b>確信の程度に応じて</b>選んでください。</div>
+        <div class="slider-box">
+          <input type="range" id="slider" min="0" max="100" step="1" class="unset" aria-label="評定">
+          <div class="scale"><span style="left:0%">0<br>確実になし</span><span style="left:25%">25<br>たぶんなし</span><span style="left:50%">50</span><span style="left:75%">75<br>たぶんあり</span><span style="left:100%">100<br>確実にあり</span></div>
+        </div>
+        <div class="value" id="value-text"></div>
+        <div class="btns">
+          <button id="btn-prev">1枚前へ</button>
+          <button class="primary big" id="btn-next" disabled>次へ</button>
+          <button id="btn-tosummary" class="hidden">確認画面へ戻る</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 確認 -->
+  <section id="screen-summary" class="hidden">
+    <h2>確認</h2>
+    <div class="card">
+      <div class="stat" id="sum-stat"></div>
+      <div id="sum-warn"></div>
+      <div class="sub">番号を押すと、その画像に戻って評定を直せます（緑：51以上＝あり、赤い枠：0か100）。</div>
+      <div class="grid40" id="sum-grid"></div>
+      <button class="primary big" id="btn-finish">OK（結果のファイルを作る）</button>
+    </div>
+  </section>
+
+  <!-- 完了 -->
+  <section id="screen-done" class="hidden">
+    <h2>結果のファイル</h2>
+    <div class="okbox">実験は終わりです。結果のExcelファイル（<b id="fname"></b>）をダウンロードし、グループで共有してください。</div>
+    <div class="dl">
+      <button class="primary big" id="btn-download">Excelファイルをダウンロード</button>
+      <button id="btn-copy-all">ALLの表をコピー</button>
+      <button id="btn-copy-pair">PAIRの表をコピー</button>
+      <span class="sub" id="copy-msg"></span>
+    </div>
+    <div class="sub">ファイルには、手順のチェックリスト（FLOW）、全データ（ALL：40行）、症例ごとの表（PAIR：20行）、記録（INFO）のシートが入っています。コピーのボタンは、ダウンロードできないときに使います（タブ区切りなので、Excelにそのまま貼り付けられます）。</div>
+
+    <h2>ひな形と見本</h2>
+    <div class="dl">
+      <a id="dl-template" href="files/report_template.docx" download><button>レポートのひな形（Word）</button></a>
+      <a id="dl-example" href="files/report_example.pdf" download><button>レポートの見本（PDF）</button></a>
+      <span class="sub" id="dl-msg"></span>
+    </div>
+
+    <h2>「正解側の評定」について</h2>
+    <div class="card">
+      <div>解析の①と③では、評定（SCORE）を<b>「正解側の評定」</b>に直して使います。</div>
+      <ul class="points">
+        <li>円ありの画像：正解側の評定 ＝ SCORE</li>
+        <li>円なしの画像：正解側の評定 ＝ 100 － SCORE</li>
+      </ul>
+      <div>どちらも、<b>正解の方向にどれだけ寄せて答えたか</b>（0～100、100に近いほど正解の側）を表します。</div>
+      <div class="sub">例：円なしの画像に10と答えた → 90（「なし」の側に強く答えて正解）。円ありの画像に10と答えた → 10（「あり」なのに「なし」の側に強く答えた）。②のROCでは、SCOREをそのまま使います。</div>
+    </div>
+
+    <h2>レポート作成の流れ</h2>
+    <ol class="flow" id="flow"></ol>
+
+    <p><button id="btn-restart">最初からやり直す</button></p>
+  </section>
+
+  <footer>コンピュータ演習Ⅰ（データ処理）最終レポート用　観察者実験 <span id="ver"></span></footer>
+</main>
+
+<script>
+'use strict';
+const VERSION = 'v1.0 (2026-12-29)';
+const IMAGE_SET = 'A0=32, noise_seed=203';
+// 判定する40枚（提示順）．case：症例番号，cond：H＝標準線量／L＝低線量，noise：相対ノイズSD，contrast：円の濃さ（円なしは0），truth：1＝円あり
+const SET = [["s01.png",11,"L",2.5,0.97,1],["s02.png",3,"L",2.15,0.0,0],["s03.png",19,"L",2.3,0.9,1],["s04.png",16,"H",1.9,0.0,0],["s05.png",14,"L",2.4,1.1,1],["s06.png",4,"L",2.9,0.0,0],["s07.png",10,"H",1.55,1.23,1],["s08.png",5,"H",1.05,0.0,0],["s09.png",17,"L",2.7,0.0,0],["s10.png",1,"H",1.75,0.0,0],["s11.png",2,"L",2.65,0.7,1],["s12.png",9,"H",1.8,0.0,0],["s13.png",6,"H",1.35,1.03,1],["s14.png",8,"H",1.7,1.17,1],["s15.png",15,"L",2.85,0.77,1],["s16.png",13,"L",3.0,0.0,0],["s17.png",20,"H",1.45,0.0,0],["s18.png",12,"L",2.1,0.0,0],["s19.png",7,"H",1.95,1.3,1],["s20.png",18,"H",1.0,0.83,1],["s21.png",1,"L",2.45,0.0,0],["s22.png",11,"H",1.6,0.97,1],["s23.png",12,"H",1.3,0.0,0],["s24.png",9,"L",2.25,0.0,0],["s25.png",5,"L",2.55,0.0,0],["s26.png",15,"H",1.25,0.77,1],["s27.png",10,"L",2.6,1.23,1],["s28.png",2,"H",1.4,0.7,1],["s29.png",17,"H",1.15,0.0,0],["s30.png",19,"H",1.85,0.9,1],["s31.png",20,"L",2.35,0.0,0],["s32.png",18,"L",2.95,0.83,1],["s33.png",6,"L",2.8,1.03,1],["s34.png",13,"H",1.65,0.0,0],["s35.png",8,"L",2.05,1.17,1],["s36.png",14,"H",1.1,1.1,1],["s37.png",4,"H",1.2,0.0,0],["s38.png",3,"H",1.5,0.0,0],["s39.png",7,"L",2.2,1.3,1],["s40.png",16,"L",2.75,0.0,0]]
+  .map(([image, kase, cond, noise, contrast, truth]) => ({ image, kase, cond, noise, contrast, truth }));
+const N = SET.length;
+
+// レポート作成の手順（完了画面とExcelのFLOWシートで共通）
+const FLOW = [
+  { t:'観察者実験', d:'このサイトで40枚を判定し、結果のExcelファイルを保存する。', r:'' , done:true },
+  { t:'列の追加（ExcelでもEZRでもよい）', d:'「正解側の評定」の列を追加する（円ありの画像はSCOREのまま、円なしの画像は100－SCORE）。\n【Excelで追加】ALLシート：L1に CS と入力し、L2に =IF(H2=1,I2,100-I2) を入れて41行目までコピー。PAIRシート：E1に CSH、F1に CSL と入力し、E2に =IF(B2=1,C2,100-C2)、F2に =IF(B2=1,D2,100-D2) を入れて21行目までコピー。上書き保存する。\n【EZRで追加】手順3・5で読み込んだ後に「アクティブデータセットの操作 → 変数の操作 → 計算式を入力して新たな変数を作成する」。ALL：新しい変数名 CS、計算式 ifelse(TRUTH==1, SCORE, 100-SCORE)。PAIR：CSH は ifelse(TRUTH==1, SH, 100-SH)、CSL は ifelse(TRUTH==1, SL, 100-SL)。', r:'' },
+  { t:'EZRにALLシートを読み込む', d:'「ファイル → データのインポート → Excelのデータをインポート」。データセット名を ALL にしてOK → このファイルを選ぶ → シート「ALL」を選ぶ。', r:'' },
+  { t:'① 回帰：NOISEと正解側の評定', d:'「グラフと表 → 散布図」：x 変数 NOISE、y 変数 CS、「最小２乗直線」にチェック。\n「統計解析 → 連続変数の解析 → 線形回帰(単回帰、重回帰)」：目的変数 CS、説明変数 NOISE。', r:'散布図、傾き（NOISEの係数）、切片、R²（Multiple R-squared）' },
+  { t:'EZRにPAIRシートを読み込む', d:'手順3と同じ操作で、データセット名を PAIR にし、シート「PAIR」を選ぶ。', r:'' },
+  { t:'② ROC：標準線量と低線量（2回）', d:'「統計解析 → 検査の正確度の評価 → 定量検査の診断への正確度の評価(ROC曲線）」：結果 TRUTH、予測に用いる値 SH。もう一度、予測に用いる値を SL にして実行する。', r:'ROC曲線の図、AUC（曲線下面積）、図に表示される最適閾値と（特異度, 感度）' },
+  { t:'③ 対応のあるt検定：標準線量と低線量', d:'「統計解析 → 連続変数の解析 → 対応のある2群間の平均値の比較(paired t検定)」：第１の変数 CSH、第２の変数 CSL。', r:'P値、平均の差（CSH－CSL）の95％信頼区間' },
+  { t:'レポートを書く', d:'ひな形に記入する。各章の最後に（記載：氏名）を書く（複数のときは「，」で区切る）。考察は全員が1人ずつ書く。結果がきれいに出なくても、そのまま書いて考察で扱えばよい。', r:'' },
+  { t:'提出', d:'Classroomの指示に従って提出する。', r:'' },
+];
+
+const $ = (id) => document.getElementById(id);
+const st = { id:'', method:'', start:null, end:null, i:0, scores:new Array(N).fill(null), time:new Array(N).fill(0), changes:new Array(N).fill(0), shownAt:0, reviewing:false, downloaded:false, active:false };
+
+function show(screen) {
+  for (const s of ['start', 'judge', 'summary', 'done']) $('screen-' + s).classList.toggle('hidden', s !== screen);
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('beforeunload', (e) => {
+  if (st.active && !st.downloaded) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ---- 開始 ----
+$('btn-start').addEventListener('click', () => {
+  const id = $('sid').value.trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const m = document.querySelector('input[name=method]:checked');
+  if (!/^\d{7}$/.test(id)) { $('start-msg').textContent = '学籍番号は7桁の数字で入力してください。'; return; }
+  if (!m) { $('start-msg').textContent = '判定の方法を選んでください。'; return; }
+  if (!id.startsWith('2616') && !confirm(`学籍番号「${id}」で始めます。番号に間違いはありませんか？`)) return;
+  $('start-msg').textContent = '';
+  st.id = id; st.method = m.value; st.start = new Date(); st.active = true;
+  for (const s of SET) { const im = new Image(); im.src = 'img/' + s.image; }
+  st.i = 0; showItem(); show('judge');
+});
+
+// ---- 判定 ----
+const slider = $('slider');
+
+function currentValue() { return slider.classList.contains('unset') ? null : Number(slider.value); }
+
+function updateValue() {
+  const v = currentValue(), box = $('value-text');
+  box.classList.remove('warn');
+  const ok = v !== null && v !== 50;
+  if (v === null) box.textContent = 'スライダーのバーを押して選んでください。';
+  else if (v === 50) { box.textContent = '50は選べません。どちらかに寄せてください。'; box.classList.add('warn'); }
+  else box.textContent = `評定：${v}（${v >= 51 ? 'あり' : 'なし'}）`;
+  $('btn-next').disabled = !ok;
+  $('btn-tosummary').disabled = !ok;
+}
+
+function showItem() {
+  const s = SET[st.i];
+  $('judge-img').src = 'img/' + s.image;
+  $('judge-count').textContent = `${st.i + 1} / ${N}`;
+  $('judge-bar').style.width = `${100 * (st.i + 1) / N}%`;
+  $('btn-prev').disabled = st.i === 0;
+  $('btn-next').textContent = st.i === N - 1 ? '確認画面へ' : '次へ';
+  $('btn-tosummary').classList.toggle('hidden', !st.reviewing);
+  const v = st.scores[st.i];
+  if (v === null) { slider.classList.add('unset'); slider.value = 50; } else { slider.classList.remove('unset'); slider.value = v; }
+  updateValue();
+  st.shownAt = performance.now();
+}
+
+// 表示していた時間を足し，評定を記録する（確定した評定を別の値に変えたときは変更回数を数える）
+function leaveItem(save) {
+  st.time[st.i] += (performance.now() - st.shownAt) / 1000;
+  const v = currentValue();
+  if (save && v !== null && v !== 50) {
+    if (st.scores[st.i] !== null && st.scores[st.i] !== v) st.changes[st.i] += 1;
+    st.scores[st.i] = v;
+  }
+}
+
+slider.addEventListener('pointerdown', () => slider.classList.remove('unset'));
+slider.addEventListener('pointerup', updateValue);
+slider.addEventListener('input', () => { slider.classList.remove('unset'); updateValue(); });
+slider.addEventListener('change', updateValue);
+
+$('btn-next').addEventListener('click', () => {
+  const v = currentValue(); if (v === null || v === 50) return;
+  leaveItem(true);
+  if (st.i < N - 1 && !st.reviewing) { st.i++; showItem(); }
+  else if (st.i < N - 1 && st.reviewing) { st.i++; showItem(); }
+  else { st.reviewing = true; showSummary(); }
+});
+$('btn-prev').addEventListener('click', () => { if (st.i === 0) return; leaveItem(true); st.i--; showItem(); });
+$('btn-tosummary').addEventListener('click', () => { const v = currentValue(); if (v === null || v === 50) return; leaveItem(true); showSummary(); });
+
+// ---- 確認 ----
+function showSummary() {
+  const sc = st.scores;
+  const unanswered = sc.map((v, i) => v === null ? i + 1 : null).filter(Boolean);
+  const yes = sc.filter(v => v !== null && v >= 51).length, no = sc.filter(v => v !== null && v < 51).length;
+  const ext = sc.filter(v => v === 0 || v === 100).length;
+  $('sum-stat').innerHTML = `あり（51以上）：<b>${yes}</b> 枚　なし（49以下）：<b>${no}</b> 枚　0か100：<b>${ext}</b> 枚`;
+  let warn = '';
+  if (unanswered.length) warn += `<div class="warnbox">まだ答えていない画像があります：${unanswered.join('、')}</div>`;
+  if (ext >= 32) warn += '<div class="warnbox">0か100の回答が多くなっています。迷った画像は、確信の程度に応じて間の値を選んでください（番号を押すと直せます）。</div>';
+  $('sum-warn').innerHTML = warn;
+  const g = $('sum-grid'); g.innerHTML = '';
+  sc.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `${i + 1}<br>${v === null ? '―' : v}`;
+    b.className = (v === null ? '' : (v >= 51 ? 'yes' : 'no')) + (v === 0 || v === 100 ? ' ext' : '');
+    b.addEventListener('click', () => { st.i = i; showItem(); show('judge'); });
+    g.appendChild(b);
+  });
+  $('btn-finish').disabled = unanswered.length > 0;
+  show('summary');
+}
+
+$('btn-finish').addEventListener('click', () => {
+  if (st.scores.some(v => v === null)) return;
+  st.end = new Date();
+  $('fname').textContent = fileName();
+  renderFlow(); checkDownloads();
+  show('done');
+  download();
+});
+
+// ---- 出力 ----
+const fileName = () => `${st.id}_result.xlsx`;
+const r2 = (x) => Math.round(x * 100) / 100;
+const r1 = (x) => Math.round(x * 10) / 10;
+
+function tables() {
+  const all = [['ID', 'ORDER', 'IMAGE', 'CASE', 'COND', 'NOISE', 'CONTRAST', 'TRUTH', 'SCORE', 'TIME', 'CHANGES']];
+  SET.forEach((s, i) => all.push([Number(st.id), i + 1, s.image, s.kase, s.cond, r2(s.noise), r2(s.contrast), s.truth, st.scores[i], r1(st.time[i]), st.changes[i]]));
+  const pair = [['CASE', 'TRUTH', 'SH', 'SL']];
+  const byCase = {};
+  SET.forEach((s, i) => { (byCase[s.kase] = byCase[s.kase] || { truth:s.truth })[s.cond] = st.scores[i]; });
+  Object.keys(byCase).map(Number).sort((a, b) => a - b).forEach(k => pair.push([k, byCase[k].truth, byCase[k].H, byCase[k].L]));
+  const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+  const info = [['項目', '内容'], ['学籍番号（代表者）', st.id], ['判定の方法', st.method], ['開始', fmt(st.start)], ['終了', fmt(st.end)],
+    ['所要時間（秒）', r1((st.end - st.start) / 1000)], ['サイトの版', VERSION], ['画像セット', IMAGE_SET], ['ブラウザ', navigator.userAgent]];
+  const flow = [['レポート作成の手順（終わったら□を✓に変える）'], ['済', '手順', 'やること', '記録する値']];
+  FLOW.forEach((f, i) => flow.push([f.done ? '✓' : '□', `${i + 1}．${f.t}`, f.d.replace(/\n/g, '\n'), f.r || '―']));
+  flow.push([]);
+  flow.push(['', '正解側の評定', '円ありの画像はSCORE、円なしの画像は100－SCORE。正解の方向にどれだけ寄せて答えたか（0～100、100に近いほど正解の側）を表す。②のROCではSCOREをそのまま使う。', '']);
+  flow.push(['', '列の意味（ALL）', 'ORDER：表示した順番　CASE：症例番号　COND：H＝標準線量、L＝低線量　NOISE：ノイズの強さ（相対値）　CONTRAST：円の濃さ（相対値、円なしは0）　TRUTH：1＝円あり、0＝円なし　SCORE：評定（0～100、51以上＝あり）　TIME：その画像を表示していた秒数　CHANGES：評定を後から変えた回数', '']);
+  flow.push(['', '列の意味（PAIR）', 'SH：標準線量の画像の評定　SL：同じ症例の低線量の画像の評定', '']);
+  return { all, pair, info, flow };
+}
+
+// --- 最小限のxlsx（無圧縮zip）を作る ---
+const enc = new TextEncoder();
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const colName = (n) => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+function buildXlsx(sheets) {
+  const sst = [], sstIndex = new Map();
+  const si = (s) => { if (!sstIndex.has(s)) { sstIndex.set(s, sst.length); sst.push(s); } return sstIndex.get(s); };
+  const sheetXml = (sh) => {
+    let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    if (sh.freeze) x += `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`;
+    if (sh.widths) x += '<cols>' + sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+    x += '<sheetData>';
+    sh.rows.forEach((row, r) => {
+      x += `<row r="${r + 1}">`;
+      row.forEach((v, c) => {
+        if (v === null || v === undefined || v === '') return;
+        const ref = colName(c) + (r + 1);
+        const style = (sh.headerRows || []).includes(r) ? ' s="1"' : (sh.wrap ? ' s="2"' : '');
+        if (typeof v === 'number') x += `<c r="${ref}"${style}><v>${v}</v></c>`;
+        else x += `<c r="${ref}" t="s"${style}><v>${si(v)}</v></c>`;
+      });
+      x += '</row>';
+    });
+    return x + '</sheetData></worksheet>';
+  };
+  const files = [];
+  const sheetFiles = sheets.map((sh, i) => ({ name:`xl/worksheets/sheet${i + 1}.xml`, data:sheetXml(sh) }));
+  files.push({ name:'[Content_Types].xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>' });
+  files.push({ name:'_rels/.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' });
+  files.push({ name:'xl/workbook.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+    sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>' });
+  files.push({ name:'xl/_rels/workbook.xml.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+    `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId${sheets.length + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>` });
+  files.push({ name:'xl/styles.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' });
+  files.push(...sheetFiles);
+  files.push({ name:'xl/sharedStrings.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${sst.length}" uniqueCount="${sst.length}">` +
+    sst.map(s => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('') + '</sst>' });
+  return zipStore(files.map(f => ({ name:f.name, bytes:enc.encode(f.data) })));
+}
+
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+function zipStore(entries) {
+  const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.name), crc = crc32(e.bytes), size = e.bytes.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0, true); h.setUint16(8, 0, true);
+    h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, e.bytes);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0, true); c.setUint16(10, 0, true);
+    c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+    c.setUint16(28, name.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true); c.setUint16(34, 0, true); c.setUint16(36, 0, true);
+    c.setUint32(38, 0, true); c.setUint32(42, offset, true);
+    central.push(new Uint8Array(c.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function makeWorkbook() {
+  const t = tables();
+  return buildXlsx([
+    { name:'FLOW', rows:t.flow, widths:[6, 30, 90, 40], headerRows:[0, 1], wrap:true },
+    { name:'ALL', rows:t.all, widths:[10, 7, 9, 6, 6, 7, 10, 7, 7, 7, 9], headerRows:[0], freeze:1 },
+    { name:'PAIR', rows:t.pair, widths:[7, 7, 7, 7], headerRows:[0], freeze:1 },
+    { name:'INFO', rows:t.info, widths:[20, 60], headerRows:[0] },
+  ]);
+}
+
+function download() {
+  const url = URL.createObjectURL(makeWorkbook());
+  const a = document.createElement('a'); a.href = url; a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  st.downloaded = true;
+}
+$('btn-download').addEventListener('click', download);
+
+async function copyTable(rows, label) {
+  const text = rows.map(r => r.join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(text); $('copy-msg').textContent = `${label}の表をコピーしました。`; }
+  catch (e) { $('copy-msg').textContent = 'コピーできませんでした。ダウンロードしたファイルを使ってください。'; }
+}
+$('btn-copy-all').addEventListener('click', () => copyTable(tables().all, 'ALL'));
+$('btn-copy-pair').addEventListener('click', () => copyTable(tables().pair, 'PAIR'));
+
+function renderFlow() {
+  $('flow').innerHTML = FLOW.map(f => `<li class="${f.done ? 'done' : ''}"><div class="t">${esc(f.t)}</div><div class="d">${esc(f.d)}</div>${f.r ? `<div class="r"><b>記録する値：</b>${esc(f.r)}</div>` : ''}</li>`).join('');
+}
+
+// ひな形・見本がまだ置かれていないときは「準備中」と表示する
+async function checkDownloads() {
+  const missing = [];
+  for (const [id, label] of [['dl-template', 'ひな形'], ['dl-example', '見本']]) {
+    const a = $(id);
+    try { const r = await fetch(a.getAttribute('href'), { method:'HEAD', cache:'no-store' }); if (!r.ok) throw new Error(); }
+    catch (e) { a.removeAttribute('href'); a.querySelector('button').disabled = true; missing.push(label); }
+  }
+  $('dl-msg').textContent = missing.length ? `${missing.join('・')}は準備中です（掲載後にこのページから、またはClassroomから入手できます）。` : '';
+}
+
+$('btn-restart').addEventListener('click', () => {
+  if (!st.downloaded && !confirm('結果のファイルをまだダウンロードしていません。最初からやり直しますか？')) return;
+  if (st.downloaded && !confirm('最初からやり直しますか？（ダウンロード済みのファイルはそのまま残ります）')) return;
+  st.active = false; location.reload();
+});
+
+$('ver').textContent = VERSION;
+</script>
+</body>
+</html>
