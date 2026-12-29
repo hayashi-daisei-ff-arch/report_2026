@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>観察者実験 画像デモ（教員確認用）</title>
+<style>
+  :root { --bg:#f4f5f7; --ink:#1f2933; --sub:#52606d; --line:#cbd2d9; --accent:#1565c0; --dark:#2b2b2b; --tick:#90caf9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  header, section { max-width:1600px; margin:0 auto; padding:16px 24px; }
+  h1 { font-size:1.4rem; margin:8px 0; }
+  h2 { font-size:1.15rem; border-left:6px solid var(--accent); padding-left:10px; margin:24px 0 8px; }
+  p, li { color:var(--sub); }
+  .levels { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .levels label { border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  .levels input { margin-right:6px; }
+  .levels label.on { border-color:var(--accent); background:#e3f2fd; }
+  .frame { position:relative; display:inline-block; padding:16px; background:var(--dark); border-radius:4px; }
+  .frame img { display:block; width:320px; height:320px; }
+  .tk { position:absolute; background:var(--tick); }
+  .tk.t { left:calc(50% - 1px); top:3px; width:2px; height:10px; }
+  .tk.b { left:calc(50% - 1px); bottom:3px; width:2px; height:10px; }
+  .tk.l { top:calc(50% - 1px); left:3px; width:10px; height:2px; }
+  .tk.r { top:calc(50% - 1px); right:3px; width:10px; height:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+  .cell { text-align:center; font-size:.85rem; color:var(--sub); }
+  table.grid { border-collapse:collapse; }
+  table.grid th { font-weight:normal; color:var(--sub); padding:4px 8px; font-size:.9rem; }
+  table.grid td { padding:4px; }
+  .grid-wrap { overflow-x:auto; }
+  button { font:inherit; padding:8px 20px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  #test-area { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+  #test-ctrl { min-width:260px; }
+  #test-ctrl .count { font-size:1.2rem; margin-bottom:12px; }
+  #test-ctrl .btns { display:flex; gap:12px; margin:12px 0; }
+  #test-ctrl .btns button { font-size:1.1rem; padding:12px 28px; }
+  table.res { border-collapse:collapse; margin:8px 0 16px; background:#fff; }
+  table.res th, table.res td { border:1px solid var(--line); padding:4px 10px; text-align:center; font-size:.9rem; }
+  table.res td.ng { background:#ffebee; }
+  .note { font-size:.85rem; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>観察者実験 画像デモ（教員確認用）</h1>
+  <p>画像の難しさ（円の濃さの基準値）を決めるためのページです。学生用のサイトではありません。判定の結果はこのページの中だけで使い、どこにも送信・保存しません。</p>
+  <ul class="note">
+    <li>ブラウザの表示倍率を100％にしてご覧ください。画像は320×320ピクセルで表示します（画面の拡大率が100％でないPCでは、その倍率で拡大されます）。</li>
+    <li>画像の外側の短い線は、中心の位置を示す目印です（学生用のサイトでも付ける予定）。</li>
+    <li>画像の作り方：平均の画素値120＋症例ごとのゆるやかな濃淡（SD 2）＋中央の円（半径9画素、撮影系のぼけを模擬してぼかしたもの）＋相関のあるノイズ（NOISE＝1.00のときSD 8）。円の濃さ＝基準値×CONTRAST（0.70～1.30）。</li>
+  </ul>
+  <div class="levels" id="levels"></div>
+</header>
+
+<section>
+  <h2>1．見本（開始画面に出す予定の2枚）</h2>
+  <div class="row" id="examples"></div>
+</section>
+
+<section>
+  <h2>2．条件表（ノイズ × 円の濃さ）</h2>
+  <p class="note">行がノイズの強さ（相対ノイズSD）、列が円の濃さ（CONTRAST）です。実験では、標準線量は1.00～1.95、低線量は2.05～3.00の範囲に散らします。</p>
+  <div class="grid-wrap"><table class="grid" id="grid"></table></div>
+</section>
+
+<section>
+  <h2>3．簡易テスト（実験に使う予定の40枚）</h2>
+  <p class="note">学生用のサイトと同じ順番で40枚を表示します。デモでは評定のスライダーの代わりに「あり」「なし」のボタンで答えます。終わると、標準線量（H）と低線量（L）の正答率を表示します。目標は標準線量でおよそ85～95％、低線量でおよそ60～75％です。</p>
+  <div id="test-start"><button class="primary" id="btn-start">テストを始める</button></div>
+  <div id="test-area" class="hidden">
+    <div class="frame"><img id="test-img" alt="判定する画像"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i></div>
+    <div id="test-ctrl">
+      <div class="count" id="test-count"></div>
+      <div>中央に円はありますか？</div>
+      <div class="btns"><button class="primary" id="btn-yes">あり</button><button class="primary" id="btn-no">なし</button></div>
+      <button id="btn-back">1枚前へ</button>
+      <button id="btn-quit">中止</button>
+    </div>
+  </div>
+  <div id="test-result" class="hidden"></div>
+</section>
+
+<script>
+'use strict';
+const LEVELS = [
+  { key:'a24', label:'弱（基準値24）' },
+  { key:'a32', label:'中（基準値32）' },
+  { key:'a40', label:'強（基準値40）' },
+];
+// 実験に使う40枚（提示順）．case：症例番号，cond：H＝標準線量／L＝低線量，noise：相対ノイズSD，contrast：円の濃さ（円なしは0），truth：1＝円あり
+const SET = [
+ ['s01.png',11,'L',2.50,0.97,1],['s02.png',3,'L',2.15,0,0],['s03.png',19,'L',2.30,0.90,1],['s04.png',16,'H',1.90,0,0],
+ ['s05.png',14,'L',2.40,1.10,1],['s06.png',4,'L',2.90,0,0],['s07.png',10,'H',1.55,1.23,1],['s08.png',5,'H',1.05,0,0],
+ ['s09.png',17,'L',2.70,0,0],['s10.png',1,'H',1.75,0,0],['s11.png',2,'L',2.65,0.70,1],['s12.png',9,'H',1.80,0,0],
+ ['s13.png',6,'H',1.35,1.03,1],['s14.png',8,'H',1.70,1.17,1],['s15.png',15,'L',2.85,0.77,1],['s16.png',13,'L',3.00,0,0],
+ ['s17.png',20,'H',1.45,0,0],['s18.png',12,'L',2.10,0,0],['s19.png',7,'H',1.95,1.30,1],['s20.png',18,'H',1.00,0.83,1],
+ ['s21.png',1,'L',2.45,0,0],['s22.png',11,'H',1.60,0.97,1],['s23.png',12,'H',1.30,0,0],['s24.png',9,'L',2.25,0,0],
+ ['s25.png',5,'L',2.55,0,0],['s26.png',15,'H',1.25,0.77,1],['s27.png',10,'L',2.60,1.23,1],['s28.png',2,'H',1.40,0.70,1],
+ ['s29.png',17,'H',1.15,0,0],['s30.png',19,'H',1.85,0.90,1],['s31.png',20,'L',2.35,0,0],['s32.png',18,'L',2.95,0.83,1],
+ ['s33.png',6,'L',2.80,1.03,1],['s34.png',13,'H',1.65,0,0],['s35.png',8,'L',2.05,1.17,1],['s36.png',14,'H',1.10,1.10,1],
+ ['s37.png',4,'H',1.20,0,0],['s38.png',3,'H',1.50,0,0],['s39.png',7,'L',2.20,1.30,1],['s40.png',16,'L',2.75,0,0],
+].map(([image, kase, cond, noise, contrast, truth]) => ({ image, kase, cond, noise, contrast, truth }));
+const GRID_NOISE = [1.0, 1.5, 2.0, 2.5, 3.0];
+const GRID_CONTRAST = [0, 0.70, 1.00, 1.30];
+
+let level = 'a32';
+const $ = (id) => document.getElementById(id);
+const src = (name) => `img/${level}/${name}`;
+
+function frame(name, alt) {
+  const f = document.createElement('div');
+  f.className = 'frame';
+  f.innerHTML = `<img src="${src(name)}" alt="${alt}" width="320" height="320"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i>`;
+  return f;
+}
+
+function renderLevels() {
+  const box = $('levels');
+  box.innerHTML = '<span style="align-self:center">円の濃さの基準値：</span>';
+  for (const lv of LEVELS) {
+    const lab = document.createElement('label');
+    lab.className = lv.key === level ? 'on' : '';
+    lab.innerHTML = `<input type="radio" name="lv" value="${lv.key}" ${lv.key === level ? 'checked' : ''}>${lv.label}`;
+    lab.querySelector('input').addEventListener('change', () => {
+      if (test.running && !confirm('テストの途中です。基準値を変えるとテストを中止します。よろしいですか？')) { renderLevels(); return; }
+      level = lv.key; stopTest(); renderAll();
+    });
+    box.appendChild(lab);
+  }
+}
+
+function renderExamples() {
+  const box = $('examples');
+  box.innerHTML = '';
+  for (const [name, cap] of [['ex_present.png', '円あり（見本）'], ['ex_absent.png', '円なし（見本）']]) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.appendChild(frame(name, cap));
+    c.insertAdjacentHTML('beforeend', `<div>${cap}</div>`);
+    box.appendChild(c);
+  }
+}
+
+function renderGrid() {
+  const t = $('grid');
+  let html = '<tr><th></th>' + GRID_CONTRAST.map(c => `<th>${c === 0 ? '円なし' : 'CONTRAST ' + c.toFixed(2)}</th>`).join('') + '</tr>';
+  for (const n of GRID_NOISE) {
+    html += `<tr><th>NOISE<br>${n.toFixed(2)}</th>`;
+    for (const c of GRID_CONTRAST) {
+      const name = `g_n${String(Math.round(n * 10)).padStart(2, '0')}_c${String(Math.round(c * 100)).padStart(3, '0')}.png`;
+      html += `<td><div class="frame"><img src="${src(name)}" alt="NOISE ${n} CONTRAST ${c}" width="320" height="320" loading="lazy"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i></div></td>`;
+    }
+    html += '</tr>';
+  }
+  t.innerHTML = html;
+}
+
+// ---- 簡易テスト ----
+const test = { running:false, i:0, ans:[] };
+
+function preload() { for (const s of SET) { const im = new Image(); im.src = src(s.image); } }
+
+function startTest() {
+  if (!test.running && !$('test-result').classList.contains('hidden')) window.scrollTo(0, $('test-start').parentElement.offsetTop);
+  test.running = true; test.i = 0; test.ans = new Array(SET.length).fill(null);
+  $('test-start').classList.add('hidden'); $('test-result').classList.add('hidden'); $('test-area').classList.remove('hidden');
+  preload(); showItem();
+}
+
+function stopTest() {
+  test.running = false;
+  $('test-area').classList.add('hidden'); $('test-start').classList.remove('hidden');
+}
+
+function showItem() {
+  const s = SET[test.i];
+  $('test-img').src = src(s.image);
+  $('test-count').textContent = `${test.i + 1} / ${SET.length}`;
+  $('btn-back').disabled = test.i === 0;
+}
+
+function answer(v) {
+  test.ans[test.i] = v;
+  if (test.i < SET.length - 1) { test.i++; showItem(); } else { finishTest(); }
+}
+
+function pct(k, n) { return n ? `${k} / ${n}（${Math.round(100 * k / n)}％）` : '―'; }
+
+function finishTest() {
+  test.running = false;
+  $('test-area').classList.add('hidden');
+  const ok = SET.map((s, i) => test.ans[i] === s.truth);
+  const by = (f) => { const idx = SET.map((s, i) => i).filter(i => f(SET[i])); return [idx.filter(i => ok[i]).length, idx.length]; };
+  const rows = [
+    ['全体', by(() => true)],
+    ['標準線量（H）', by(s => s.cond === 'H')],
+    ['低線量（L）', by(s => s.cond === 'L')],
+    ['NOISE 1.00～1.45', by(s => s.noise < 1.475)],
+    ['NOISE 1.50～1.95', by(s => s.noise > 1.475 && s.noise < 2.0)],
+    ['NOISE 2.05～2.50', by(s => s.noise > 2.0 && s.noise < 2.525)],
+    ['NOISE 2.55～3.00', by(s => s.noise > 2.525)],
+    ['円あり（感度）', by(s => s.truth === 1)],
+    ['円なし（特異度）', by(s => s.truth === 0)],
+  ];
+  const lvLabel = LEVELS.find(l => l.key === level).label;
+  let html = `<h3>結果：${lvLabel}</h3><table class="res"><tr><th>区分</th><th>正答</th></tr>`;
+  html += rows.map(([lab, [k, n]]) => `<tr><td>${lab}</td><td>${pct(k, n)}</td></tr>`).join('') + '</table>';
+  const H = by(s => s.cond === 'H'), L = by(s => s.cond === 'L'), T = by(s => s.truth === 1), F = by(s => s.truth === 0);
+  const summary = `デモ結果 ${lvLabel}：H ${H[0]}/${H[1]}，L ${L[0]}/${L[1]}，円あり ${T[0]}/${T[1]}，円なし ${F[0]}/${F[1]}，誤答 ` +
+    (SET.map((s, i) => ok[i] ? null : s.image.replace('.png', '')).filter(Boolean).join(' ') || 'なし');
+  html += `<p><button id="btn-copy">結果を文字でコピー</button> <span id="copy-msg" class="note"></span></p><p class="note" id="summary-text">${summary}</p>`;
+  html += '<details><summary>40枚の内訳</summary><table class="res"><tr><th>番号</th><th>画像</th><th>症例</th><th>条件</th><th>NOISE</th><th>CONTRAST</th><th>正解</th><th>回答</th></tr>';
+  html += SET.map((s, i) => `<tr><td>${i + 1}</td><td>${s.image}</td><td>${s.kase}</td><td>${s.cond}</td><td>${s.noise.toFixed(2)}</td><td>${s.contrast.toFixed(2)}</td><td>${s.truth ? 'あり' : 'なし'}</td><td class="${ok[i] ? '' : 'ng'}">${test.ans[i] ? 'あり' : 'なし'}</td></tr>`).join('');
+  html += '</table></details><p><button class="primary" id="btn-again">もう一度（同じ基準値）</button></p>';
+  const box = $('test-result');
+  box.innerHTML = html; box.classList.remove('hidden');
+  $('btn-again').addEventListener('click', startTest);
+  $('btn-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary); $('copy-msg').textContent = 'コピーしました。'; }
+    catch (e) { $('copy-msg').textContent = 'コピーできませんでした。下の文字を選んでコピーしてください。'; }
+  });
+}
+
+$('btn-start').addEventListener('click', startTest);
+$('btn-yes').addEventListener('click', () => answer(1));
+$('btn-no').addEventListener('click', () => answer(0));
+$('btn-back').addEventListener('click', () => { if (test.i > 0) { test.i--; showItem(); } });
+$('btn-quit').addEventListener('click', () => { if (confirm('テストを中止しますか？')) stopTest(); });
+
+function renderAll() { renderLevels(); renderExamples(); renderGrid(); }
+renderAll();
+</script>
+</body>
+</html>
