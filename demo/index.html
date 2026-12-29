@@ -7,7 +7,7 @@
 <style>
   :root { --bg:#f4f5f7; --ink:#1f2933; --sub:#52606d; --line:#cbd2d9; --accent:#1565c0; --dark:#2b2b2b; --tick:#90caf9; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  body { margin:0; padding-bottom:40vh; font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
   header, section { max-width:1600px; margin:0 auto; padding:16px 24px; }
   h1 { font-size:1.4rem; margin:8px 0; }
   h2 { font-size:1.15rem; border-left:6px solid var(--accent); padding-left:10px; margin:24px 0 8px; }
@@ -33,7 +33,7 @@
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
   button:disabled { opacity:.45; cursor:default; }
   #test-area { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; }
-  #test-ctrl { min-width:260px; }
+  #test-ctrl { min-width:300px; }
   #test-ctrl .count { font-size:1.2rem; margin-bottom:12px; }
   #test-ctrl .btns { display:flex; gap:12px; margin:12px 0; }
   #test-ctrl .btns button { font-size:1.1rem; padding:12px 28px; }
@@ -41,6 +41,16 @@
   table.res th, table.res td { border:1px solid var(--line); padding:4px 10px; text-align:center; font-size:.9rem; }
   table.res td.ng { background:#ffebee; }
   .note { font-size:.85rem; }
+  .slider-box { width:420px; max-width:100%; margin:20px 24px 8px; }
+  #slider { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:4px; background:linear-gradient(90deg,#90a4ae,#cfd8dc 50%,#90a4ae); outline:none; margin:12px 0; }
+  #slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #fff; box-shadow:0 0 0 1px var(--accent); cursor:pointer; }
+  #slider::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #fff; cursor:pointer; }
+  #slider.unset::-webkit-slider-thumb { opacity:0; }
+  #slider.unset::-moz-range-thumb { opacity:0; }
+  .scale { position:relative; height:44px; margin:0 11px; font-size:.75rem; color:var(--sub); }
+  .scale span { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; line-height:1.3; }
+  .value { font-size:1.1rem; min-height:1.8em; margin:8px 0; }
+  .value.warn { color:#c62828; }
   .hidden { display:none !important; }
 </style>
 </head>
@@ -52,7 +62,7 @@
     <li>ブラウザの表示倍率を100％にしてご覧ください。画像は320×320ピクセルで表示します（画面の拡大率が100％でないPCでは、その倍率で拡大されます）。</li>
     <li>画像の外側の短い線は、中心の位置を示す目印です（学生用のサイトでも付ける予定）。</li>
     <li>基準値ごとにノイズの模様を変えてあります（円の有無・濃さ・ノイズの強さ・順番は同じ）。同じ基準値のテストを2回目以降に行うと、一度見た画像になります。</li>
-    <li>画像の作り方：平均の画素値120＋症例ごとのゆるやかな濃淡（SD 2）＋中央の円（半径9画素、撮影系のぼけを模擬してぼかしたもの）＋相関のあるノイズ（NOISE＝1.00のときSD 8）。円の濃さ＝基準値×CONTRAST（0.70～1.30）。</li>
+    <li>画像の作り方：平均の画素値120＋症例ごとのゆるやかな濃淡（SD 2）＋中央の円（半径9画素、撮影系のぼけを模擬してσ1.6画素でぼかしたもの）＋相関のあるノイズ（粒の大きさσ3.0画素、NOISE＝1.00のときSD 8）。円の濃さ＝基準値×CONTRAST（0.70～1.30）。</li>
   </ul>
   <div class="levels" id="levels"></div>
 </header>
@@ -70,15 +80,19 @@
 
 <section>
   <h2>3．簡易テスト（実験に使う予定の40枚）</h2>
-  <p class="note">学生用のサイトと同じ順番で40枚を表示します。デモでは評定のスライダーの代わりに「あり」「なし」のボタンで答えます。終わると、標準線量（H）と低線量（L）の正答率を表示します。目標は標準線量でおよそ85～95％、低線量でおよそ60～75％です。</p>
+  <p class="note">学生用のサイトと同じ順番で40枚を表示し、学生用と同じスライダーで評定します（0～100、最初はつまみなし、50は選べない、51以上を「あり」と判定）。終わると、標準線量（H）と低線量（L）のAUCと、51以上を「あり」としたときの感度・特異度を表示します。AUCは「どこまで確信したらありとするか」の基準の厳しさに左右されないので、2条件の比較にはこちらを使います。</p>
   <div id="test-start"><button class="primary" id="btn-start">テストを始める</button></div>
   <div id="test-area" class="hidden">
     <div class="frame"><img id="test-img" alt="判定する画像"><i class="tk t"></i><i class="tk b"></i><i class="tk l"></i><i class="tk r"></i></div>
     <div id="test-ctrl">
       <div class="count" id="test-count"></div>
-      <div>中央に円はありますか？</div>
-      <div class="btns"><button class="primary" id="btn-yes">あり</button><button class="primary" id="btn-no">なし</button></div>
-      <button id="btn-back">1枚前へ</button>
+      <div>中央に円はありますか？ 確信の程度に応じてスライダーで選んでください。</div>
+      <div class="slider-box">
+        <input type="range" id="slider" min="0" max="100" step="1" class="unset" aria-label="評定">
+        <div class="scale"><span style="left:0%">0<br>確実になし</span><span style="left:25%">25<br>たぶんなし</span><span style="left:50%">50</span><span style="left:75%">75<br>たぶんあり</span><span style="left:100%">100<br>確実にあり</span></div>
+      </div>
+      <div class="value" id="value-text">スライダーのバーを押して評定してください</div>
+      <div class="btns"><button id="btn-back">1枚前へ</button><button class="primary" id="btn-next" disabled>次へ</button></div>
       <button id="btn-quit">中止</button>
     </div>
   </div>
@@ -88,9 +102,9 @@
 <script>
 'use strict';
 const LEVELS = [
-  { key:'a12', label:'弱（基準値12）' },
-  { key:'a16', label:'中（基準値16）' },
-  { key:'a20', label:'強（基準値20）' },
+  { key:'a24', label:'弱（基準値24）' },
+  { key:'a28', label:'中（基準値28）' },
+  { key:'a32', label:'強（基準値32）' },
 ];
 // 実験に使う40枚（提示順）．case：症例番号，cond：H＝標準線量／L＝低線量，noise：相対ノイズSD，contrast：円の濃さ（円なしは0），truth：1＝円あり
 const SET = [
@@ -108,7 +122,7 @@ const SET = [
 const GRID_NOISE = [1.0, 1.5, 2.0, 2.5, 3.0];
 const GRID_CONTRAST = [0, 0.70, 1.00, 1.30];
 
-let level = 'a16';
+let level = 'a28';
 const $ = (id) => document.getElementById(id);
 const src = (name) => `img/${level}/${name}`;
 
@@ -160,16 +174,17 @@ function renderGrid() {
   t.innerHTML = html;
 }
 
-// ---- 簡易テスト ----
-const test = { running:false, i:0, ans:[] };
+// ---- 簡易テスト（スライダーで評定） ----
+const test = { running:false, i:0, scores:[] };
+const slider = $('slider');
 
 function preload() { for (const s of SET) { const im = new Image(); im.src = src(s.image); } }
 
 function startTest() {
-  if (!test.running && !$('test-result').classList.contains('hidden')) window.scrollTo(0, $('test-start').parentElement.offsetTop);
-  test.running = true; test.i = 0; test.ans = new Array(SET.length).fill(null);
+  test.running = true; test.i = 0; test.scores = new Array(SET.length).fill(null);
   $('test-start').classList.add('hidden'); $('test-result').classList.add('hidden'); $('test-area').classList.remove('hidden');
   preload(); showItem();
+  $('test-area').scrollIntoView({ block:'start' });
 }
 
 function stopTest() {
@@ -177,45 +192,71 @@ function stopTest() {
   $('test-area').classList.add('hidden'); $('test-start').classList.remove('hidden');
 }
 
+function setSlider(v) {
+  if (v === null) { slider.classList.add('unset'); slider.value = 50; }
+  else { slider.classList.remove('unset'); slider.value = v; }
+  updateValue();
+}
+
+function currentValue() { return slider.classList.contains('unset') ? null : Number(slider.value); }
+
+function updateValue() {
+  const v = currentValue(), box = $('value-text');
+  box.classList.remove('warn');
+  if (v === null) { box.textContent = 'スライダーのバーを押して評定してください'; $('btn-next').disabled = true; return; }
+  if (v === 50) { box.textContent = '50は選べません。どちらかに寄せてください'; box.classList.add('warn'); $('btn-next').disabled = true; return; }
+  box.textContent = `評定：${v}（${v >= 51 ? 'あり' : 'なし'}）`;
+  $('btn-next').disabled = false;
+}
+
 function showItem() {
   const s = SET[test.i];
   $('test-img').src = src(s.image);
   $('test-count').textContent = `${test.i + 1} / ${SET.length}`;
   $('btn-back').disabled = test.i === 0;
+  $('btn-next').textContent = test.i === SET.length - 1 ? '終了' : '次へ';
+  setSlider(test.scores[test.i]);
 }
 
-function answer(v) {
-  test.ans[test.i] = v;
+function next() {
+  const v = currentValue();
+  if (v === null || v === 50) return;
+  test.scores[test.i] = v;
   if (test.i < SET.length - 1) { test.i++; showItem(); } else { finishTest(); }
 }
 
-function pct(k, n) { return n ? `${k} / ${n}（${Math.round(100 * k / n)}％）` : '―'; }
+// AUC：円ありの評定が円なしの評定より大きい組の割合（同点は0.5）
+function auc(pos, neg) {
+  let s = 0;
+  for (const p of pos) for (const n of neg) s += p > n ? 1 : (p === n ? 0.5 : 0);
+  return s / (pos.length * neg.length);
+}
 
 function finishTest() {
   test.running = false;
   $('test-area').classList.add('hidden');
-  const ok = SET.map((s, i) => test.ans[i] === s.truth);
-  const by = (f) => { const idx = SET.map((s, i) => i).filter(i => f(SET[i])); return [idx.filter(i => ok[i]).length, idx.length]; };
-  const rows = [
-    ['全体', by(() => true)],
-    ['標準線量（H）', by(s => s.cond === 'H')],
-    ['低線量（L）', by(s => s.cond === 'L')],
-    ['NOISE 1.00～1.45', by(s => s.noise < 1.475)],
-    ['NOISE 1.50～1.95', by(s => s.noise > 1.475 && s.noise < 2.0)],
-    ['NOISE 2.05～2.50', by(s => s.noise > 2.0 && s.noise < 2.525)],
-    ['NOISE 2.55～3.00', by(s => s.noise > 2.525)],
-    ['円あり（感度）', by(s => s.truth === 1)],
-    ['円なし（特異度）', by(s => s.truth === 0)],
-  ];
+  const sc = test.scores;
+  const idx = (f) => SET.map((s, i) => i).filter(i => f(SET[i]));
+  const stats = (cond) => {
+    const pos = idx(s => s.truth === 1 && (!cond || s.cond === cond)).map(i => sc[i]);
+    const neg = idx(s => s.truth === 0 && (!cond || s.cond === cond)).map(i => sc[i]);
+    const tp = pos.filter(v => v >= 51).length, tn = neg.filter(v => v < 51).length;
+    const conf = [...pos, ...neg].map(v => Math.abs(v - 50) * 2);
+    return { auc: auc(pos, neg), tp, np: pos.length, tn, nn: neg.length, conf: conf.reduce((a, b) => a + b, 0) / conf.length };
+  };
+  const H = stats('H'), L = stats('L'), A = stats(null);
+  const extreme = sc.filter(v => v === 0 || v === 100).length;
   const lvLabel = LEVELS.find(l => l.key === level).label;
-  let html = `<h3>結果：${lvLabel}</h3><table class="res"><tr><th>区分</th><th>正答</th></tr>`;
-  html += rows.map(([lab, [k, n]]) => `<tr><td>${lab}</td><td>${pct(k, n)}</td></tr>`).join('') + '</table>';
-  const H = by(s => s.cond === 'H'), L = by(s => s.cond === 'L'), T = by(s => s.truth === 1), F = by(s => s.truth === 0);
-  const summary = `デモ結果 ${lvLabel}：H ${H[0]}/${H[1]}，L ${L[0]}/${L[1]}，円あり ${T[0]}/${T[1]}，円なし ${F[0]}/${F[1]}，誤答 ` +
-    (SET.map((s, i) => ok[i] ? null : s.image.replace('.png', '')).filter(Boolean).join(' ') || 'なし');
-  html += `<p><button id="btn-copy">結果を文字でコピー</button> <span id="copy-msg" class="note"></span></p><p class="note" id="summary-text">${summary}</p>`;
-  html += '<details><summary>40枚の内訳</summary><table class="res"><tr><th>番号</th><th>画像</th><th>症例</th><th>条件</th><th>NOISE</th><th>CONTRAST</th><th>正解</th><th>回答</th></tr>';
-  html += SET.map((s, i) => `<tr><td>${i + 1}</td><td>${s.image}</td><td>${s.kase}</td><td>${s.cond}</td><td>${s.noise.toFixed(2)}</td><td>${s.contrast.toFixed(2)}</td><td>${s.truth ? 'あり' : 'なし'}</td><td class="${ok[i] ? '' : 'ng'}">${test.ans[i] ? 'あり' : 'なし'}</td></tr>`).join('');
+  const fmt = (x) => x.toFixed(2);
+  let html = `<h3>結果：${lvLabel}</h3><table class="res"><tr><th>区分</th><th>AUC</th><th>感度（51以上）</th><th>特異度（50以下）</th><th>自信の平均<br>（|評定－50|×2）</th></tr>`;
+  for (const [lab, s] of [['標準線量（H）', H], ['低線量（L）', L], ['全体', A]]) {
+    html += `<tr><td>${lab}</td><td>${fmt(s.auc)}</td><td>${s.tp} / ${s.np}</td><td>${s.tn} / ${s.nn}</td><td>${s.conf.toFixed(1)}</td></tr>`;
+  }
+  html += `</table><p class="note">0または100で回答した枚数：${extreme} / 40</p>`;
+  const summary = `デモ結果 ${lvLabel}：AUC H ${fmt(H.auc)}，L ${fmt(L.auc)}；感度 H ${H.tp}/${H.np}，L ${L.tp}/${L.np}；特異度 H ${H.tn}/${H.nn}，L ${L.tn}/${L.nn}；自信 H ${H.conf.toFixed(1)}，L ${L.conf.toFixed(1)}；0か100 ${extreme}/40；評定 ` + sc.join(',');
+  html += `<p><button id="btn-copy">結果を文字でコピー</button> <span id="copy-msg" class="note"></span></p><p class="note" id="summary-text" style="word-break:break-all">${summary}</p>`;
+  html += '<details><summary>40枚の内訳</summary><table class="res"><tr><th>番号</th><th>画像</th><th>症例</th><th>条件</th><th>NOISE</th><th>CONTRAST</th><th>正解</th><th>評定</th><th>判定</th></tr>';
+  html += SET.map((s, i) => { const j = sc[i] >= 51 ? 1 : 0; return `<tr><td>${i + 1}</td><td>${s.image}</td><td>${s.kase}</td><td>${s.cond}</td><td>${s.noise.toFixed(2)}</td><td>${s.contrast.toFixed(2)}</td><td>${s.truth ? 'あり' : 'なし'}</td><td>${sc[i]}</td><td class="${j === s.truth ? '' : 'ng'}">${j ? 'あり' : 'なし'}</td></tr>`; }).join('');
   html += '</table></details><p><button class="primary" id="btn-again">もう一度（同じ基準値）</button></p>';
   const box = $('test-result');
   box.innerHTML = html; box.classList.remove('hidden');
@@ -224,12 +265,16 @@ function finishTest() {
     try { await navigator.clipboard.writeText(summary); $('copy-msg').textContent = 'コピーしました。'; }
     catch (e) { $('copy-msg').textContent = 'コピーできませんでした。下の文字を選んでコピーしてください。'; }
   });
+  box.scrollIntoView({ block:'start' });
 }
 
+slider.addEventListener('input', () => { slider.classList.remove('unset'); updateValue(); });
+slider.addEventListener('pointerdown', () => { slider.classList.remove('unset'); });
+slider.addEventListener('pointerup', updateValue);
+slider.addEventListener('change', () => { slider.classList.remove('unset'); updateValue(); });
 $('btn-start').addEventListener('click', startTest);
-$('btn-yes').addEventListener('click', () => answer(1));
-$('btn-no').addEventListener('click', () => answer(0));
-$('btn-back').addEventListener('click', () => { if (test.i > 0) { test.i--; showItem(); } });
+$('btn-next').addEventListener('click', next);
+$('btn-back').addEventListener('click', () => { if (test.i > 0) { const v = currentValue(); if (v !== null && v !== 50) test.scores[test.i] = v; test.i--; showItem(); } });
 $('btn-quit').addEventListener('click', () => { if (confirm('テストを中止しますか？')) stopTest(); });
 
 function renderAll() { renderLevels(); renderExamples(); renderGrid(); }
