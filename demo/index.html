@@ -51,6 +51,7 @@
   <ul class="note">
     <li>ブラウザの表示倍率を100％にしてご覧ください。画像は320×320ピクセルで表示します（画面の拡大率が100％でないPCでは、その倍率で拡大されます）。</li>
     <li>画像の外側の短い線は、中心の位置を示す目印です（学生用のサイトでも付ける予定）。</li>
+    <li>基準値ごとにノイズの模様を変えてあります（円の有無・濃さ・ノイズの強さ・順番は同じ）。同じ基準値のテストを2回目以降に行うと、一度見た画像になります。</li>
     <li>画像の作り方：平均の画素値120＋症例ごとのゆるやかな濃淡（SD 2）＋中央の円（半径9画素、撮影系のぼけを模擬してぼかしたもの）＋相関のあるノイズ（NOISE＝1.00のときSD 8）。円の濃さ＝基準値×CONTRAST（0.70～1.30）。</li>
   </ul>
   <div class="levels" id="levels"></div>
@@ -87,9 +88,9 @@
 <script>
 'use strict';
 const LEVELS = [
-  { key:'a24', label:'弱（基準値24）' },
-  { key:'a32', label:'中（基準値32）' },
-  { key:'a40', label:'強（基準値40）' },
+  { key:'a12', label:'弱（基準値12）' },
+  { key:'a16', label:'中（基準値16）' },
+  { key:'a20', label:'強（基準値20）' },
 ];
 // 実験に使う40枚（提示順）．case：症例番号，cond：H＝標準線量／L＝低線量，noise：相対ノイズSD，contrast：円の濃さ（円なしは0），truth：1＝円あり
 const SET = [
@@ -107,7 +108,7 @@ const SET = [
 const GRID_NOISE = [1.0, 1.5, 2.0, 2.5, 3.0];
 const GRID_CONTRAST = [0, 0.70, 1.00, 1.30];
 
-let level = 'a32';
+let level = 'a16';
 const $ = (id) => document.getElementById(id);
 const src = (name) => `img/${level}/${name}`;
 
